@@ -1,5 +1,20 @@
 # Nasdaq News Dashboard
 
+[![CI](https://github.com/radalzubi/nasdaq-news-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/radalzubi/nasdaq-news-dashboard/actions/workflows/ci.yml)
+
+**A dashboard that connects Nasdaq-related news with explainable market context.**
+
+Built by [Rad AlZubi](https://github.com/radalzubi). I implemented the provider adapters, news prioritization, scoring and historical analysis, together with the web interface.
+
+**Engineering focus:** combine imperfect data feeds while exposing source freshness, missing inputs and the assumptions behind each score.
+
+**Stage:** working prototype with configurable providers and an explicitly labeled sample mode. Historical signal analysis is an exploratory feature, not evidence of a profitable trading strategy.
+
+**Start here:** [analysis engine](src/lib/analysis-engine/) · [historical analysis](src/lib/analysis-engine/validation/backtest.ts) · [tests](src/lib/analysis-engine/tests/)
+
+---
+
+
 A clean, **news-first market-awareness dashboard** for a casual-but-serious Nasdaq / QQQ trader.
 It helps you understand, in under 30 seconds, *what* the Nasdaq is doing, *why* it might be
 moving, *which* news matters, and *whether* the environment looks clear or risky — all in plain
@@ -200,7 +215,7 @@ earnings hourly. Server responses are cached briefly to avoid hammering rate-lim
 
 ---
 
-## Analysis engine (institutional-grade, decision-support only)
+## Analysis engine (decision support)
 
 `src/lib/analysis-engine/` is a **pure, modular** engine that turns normalized inputs into a
 structured, auditable read. It **does not execute trades, never says "buy/sell now", and never
@@ -220,7 +235,7 @@ analysis-engine/
 ```
 
 **What it produces** (`AnalysisEngineOutput`): market mood, directional bias + strength, a 0–100
-Market Clarity score (institutional weights: news 25 · macro 20 · technicals 17.5 · breadth 15 ·
+Market Clarity score (configured weights: news 25 · macro 20 · technicals 17.5 · breadth 15 ·
 volatility 6 · liquidity 4 · cross-asset 5 · data quality 7.5), a market-regime classification,
 news-impact scoring, plain-English technical read + key levels, breadth/volatility/liquidity reads,
 cross-asset confirmation, conflicts, anomalies (robust z-score), alerts, factor attribution
