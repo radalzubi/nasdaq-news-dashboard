@@ -6,6 +6,10 @@
 
 [Inspect the providers](src/lib/providers/index.ts) · [Trace a historical result](src/lib/analysis-engine/validation/backtest.ts) · [Read the boundary tests](src/lib/analysis-engine/tests/backtest.test.ts) · [Rad AlZubi](https://github.com/radalzubi)
 
+[![A sample Nasdaq news feed with the holiday closure and data source labels visible](docs/sample-dashboard.jpg)](docs/sample-dashboard.jpg)
+
+*The clock follows the exchange schedule. The headlines, prices and score come from the offline sample.*
+
 ## Try a five-session comparison
 
 Use Node.js 22.13 or later with npm. The explicit demo flag keeps the market-data layer on bundled samples, even if a keyless provider is available.
@@ -124,7 +128,7 @@ official source.
 - **FRED** macro series are **end-of-day** levels.
 - **Finnhub** US-equity quotes are real-time on the free tier; index symbols (VIX, TNX) are not
   available and fall back to FRED or sample data.
-- The market clock does **not** account for exchange holidays.
+- The Eastern clock accounts for [Nasdaq’s 2026 and 2027 holiday schedule](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule), including 1 p.m. regular-session closes. It cannot detect unscheduled trading halts.
 
 Every panel surfaces its own status badge, so you always know whether a number is live, delayed,
 cached, sample, or unavailable.
@@ -274,7 +278,7 @@ Any Node host works too: `npm run build && npm start`.
 - The **economic calendar** is sample data until a calendar provider (e.g. Trading Economics) is
   wired up.
 - **Alpha Vantage** free tier is rate-limited; **FRED** and Alpha Vantage data are delayed/EOD.
-- The market clock ignores **exchange holidays**.
+- Outside the 2026–27 calendar the clock reports an unavailable schedule and uses the closed-session fallback. On half days it stops counting regular hours at 1 p.m. Eastern without inferring extended trading.
 - **Alerts** are configured and shown in-app; external delivery (push/email) is not enabled in this
   build. WebSocket streaming is not yet implemented (polling is used).
 - News sentiment/summaries are lightweight (provider-supplied where available, otherwise a

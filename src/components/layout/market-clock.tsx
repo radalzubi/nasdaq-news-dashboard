@@ -1,7 +1,6 @@
 "use client";
 
-import { TIMEZONE } from "@/lib/config";
-import { getMarketSession, type Session } from "@/lib/market-clock";
+import { EXCHANGE_ZONE, getMarketSession, type Session } from "@/lib/market-clock";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -26,7 +25,7 @@ export function MarketClock() {
   }
 
   const status = getMarketSession(now);
-  const time = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TIMEZONE, hour12: true });
+  const time = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: EXCHANGE_ZONE, hour12: true });
 
   return (
     <div className="flex items-center gap-2 text-xs">

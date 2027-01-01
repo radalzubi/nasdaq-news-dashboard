@@ -36,13 +36,8 @@ export function DemoBanner({ className }: { className?: string }) {
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-macro" />
       <div className="text-fg">
-        <span className="font-semibold text-macro">Sample data mode.</span> No live API keys are
-        configured, so prices, news, and events below are <span className="font-medium">illustrative samples — not real market data</span>.
-        Add keys in{" "}
-        <a href="/settings" className="underline underline-offset-2 hover:text-macro">
-          Settings
-        </a>{" "}
-        to go live.
+        <span className="font-semibold text-macro">Sample data mode.</span> Prices, events and headlines in this view are illustrative.
+        {" "}<a href="/settings" className="underline underline-offset-2 hover:text-macro">Check data sources</a>
       </div>
     </div>
   );
