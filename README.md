@@ -2,31 +2,32 @@
 
 [![CI](https://github.com/radalzubi/nasdaq-news-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/radalzubi/nasdaq-news-dashboard/actions/workflows/ci.yml)
 
-**A dashboard that connects Nasdaq-related news with explainable market context.**
+**Which stories matter, and how current is the evidence?** I built the TypeScript provider adapters, ranking logic and Next.js dashboard. The app groups duplicate headlines and shows the source and freshness of each feed. In the local demo, every market observation is synthetic.
 
-Built by [Rad AlZubi](https://github.com/radalzubi). I implemented the provider adapters, news prioritization, scoring and historical analysis, together with the web interface.
+[Inspect the providers](src/lib/providers/index.ts) · [Trace a historical result](src/lib/analysis-engine/validation/backtest.ts) · [Read the boundary tests](src/lib/analysis-engine/tests/backtest.test.ts) · [Rad AlZubi](https://github.com/radalzubi)
 
-**Engineering focus:** combine imperfect data feeds while exposing source freshness, missing inputs and the assumptions behind each score.
+## Try a five-session comparison
 
-**Stage:** working prototype with configurable providers and an explicitly labeled sample mode. Historical signal analysis is an exploratory feature, not evidence of a profitable trading strategy.
+Use Node.js 22.13 or later with npm. The explicit demo flag keeps the market-data layer on bundled samples, even if a keyless provider is available.
 
-**Start here:** [analysis engine](src/lib/analysis-engine/) · [historical analysis](src/lib/analysis-engine/validation/backtest.ts) · [tests](src/lib/analysis-engine/tests/)
+```sh
+npm ci
+DEMO_ONLY=true npm run dev -- --hostname 127.0.0.1
+```
 
----
+Open the [dashboard](http://127.0.0.1:3000) or the [five-session sample response](http://127.0.0.1:3000/api/analysis/backtest?signalType=trend-up&symbol=QQQ&window=5d). Check `meta.status` for `demo`. The app places no orders. Historical and sample scores are exploratory.
 
+The [test fixture](src/lib/analysis-engine/tests/fixtures.ts) uses a steady synthetic rise. After 60 warmup bars, the signal fires at every eligible close. The next five closes must exist before the engine can score it.
 
-A clean, **news-first market-awareness dashboard** for a casual-but-serious Nasdaq / QQQ trader.
-It helps you understand, in under 30 seconds, *what* the Nasdaq is doing, *why* it might be
-moving, *which* news matters, and *whether* the environment looks clear or risky — all in plain
-English, with technical indicators used only to support the story.
+| Daily bars | Complete five-session observations |
+|---:|---:|
+| 65 | 0 |
+| 66 | 1 |
+| 70 | 5 |
 
-> **Informational only. Not financial advice. This dashboard does not place trades and should not
-> be treated as a buy or sell recommendation.**
+The [walk-forward check](src/lib/analysis-engine/validation/walkForward.ts) uses older bars to warm up indicators. Each test period scores only signals whose entry and end both fall inside that period. With 163 bars and 80 for training, the four periods have 20, 20, 20 and 23 bars. That leaves 15, 15, 15 and 18 eligible five-session observations. Windows inside a period can overlap, so these counts do not represent independent trials.
 
-This is **not** an execution platform, **not** a financial-advice tool, and **not** a hyper-technical
-Bloomberg clone. It's a calm financial briefing room.
-
----
+Run `npm test -- src/lib/analysis-engine/tests/backtest.test.ts` to reproduce both examples. The API accepts a positive session count, `next-session`, `1d`, `5d`, `1w`, `20d` or `1m`. The weekly and monthly aliases use five and twenty trading sessions. Unsupported intervals return HTTP 400.
 
 ## Highlights
 
@@ -45,7 +46,7 @@ Bloomberg clone. It's a calm financial briefing room.
   **watchlist**, **alerts**, a **risk calculator**, and a **trading journal** with analytics.
 - **Honest data** — every panel shows its **source, freshness, and status** (live / delayed /
   cached / sample / unavailable). When a feed is down you get a clean *unavailable* state, never
-  fabricated numbers. With no API keys, the app runs in clearly-labeled **sample-data mode**.
+  fabricated numbers. The explicit demo switch disables all external providers.
 
 ---
 
@@ -63,24 +64,7 @@ Bloomberg clone. It's a calm financial briefing room.
 
 ---
 
-## Install & run locally
-
-Requires **Node 18.18+** (Node 20 recommended).
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. (Optional) add API keys — the app runs without them in sample-data mode
-cp .env.example .env.local
-#    then edit .env.local and paste any keys you have
-
-# 3. Start the dev server
-npm run dev
-#    open http://localhost:3000
-```
-
-Other scripts:
+## Development checks
 
 ```bash
 npm run build       # production build
@@ -92,7 +76,10 @@ npm run lint        # ESLint (next/core-web-vitals + next/typescript)
 
 ---
 
-## Adding API keys
+## Optional providers
+
+To leave sample mode, set `DEMO_ONLY=false` in your environment and restart. The default provider order includes a keyless Yahoo Finance feed. Supplying no credentials alone does not guarantee an offline session.
+
 
 Keys live **server-side only** in `.env.local` and are **never** exposed to the browser (all
 provider calls happen in API routes). Add what you have — the app degrades gracefully:
@@ -119,9 +106,9 @@ Provider priority is configurable via `PROVIDER_ORDER_QUOTES`, `PROVIDER_ORDER_N
 
 | Feature              | Primary source(s)                 | Fallback |
 | -------------------- | --------------------------------- | -------- |
-| Quotes (QQQ, leaders) | Finnhub → Alpha Vantage            | Demo     |
-| VIX & 10-year yield   | FRED (`VIXCLS`, `DGS10`)           | Demo     |
-| Charts / bars         | Alpha Vantage                     | Demo     |
+| Quotes (QQQ, leaders) | Finnhub → FRED → Yahoo            | Demo     |
+| VIX & 10-year yield   | FRED → Yahoo           | Demo     |
+| Charts / bars         | Yahoo → Alpha Vantage → FRED                     | Demo     |
 | Prioritized news      | Finnhub → Alpha Vantage           | Demo     |
 | Earnings calendar     | Finnhub                           | Demo     |
 | Economic calendar     | Demo (sample schedule)¹           | —        |
@@ -283,8 +270,7 @@ Any Node host works too: `npm run build && npm start`.
 
 ## Known limitations
 
-- **Sample-data mode** is the default with no keys. It is internally consistent and clearly labeled,
-  but it is **not real market data**.
+- Use `DEMO_ONLY=true` for a sample-only run. Otherwise the app may combine keyless quotes with sample news. Check the source label on each panel.
 - The **economic calendar** is sample data until a calendar provider (e.g. Trading Economics) is
   wired up.
 - **Alpha Vantage** free tier is rate-limited; **FRED** and Alpha Vantage data are delayed/EOD.

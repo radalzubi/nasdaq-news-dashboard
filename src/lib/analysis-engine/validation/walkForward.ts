@@ -27,6 +27,7 @@ export function walkForward(params: { signalType: SignalType; symbol: string; wi
   const { signalType, symbol, window, daily, folds = 4 } = params;
   const windows: WalkForwardWindow[] = [];
   const minTrain = 80;
+  if (!Number.isSafeInteger(folds) || folds < 1) throw new RangeError("Invalid fold count");
 
   if (daily.length < minTrain + folds * 20) {
     return { signalType, windows: [], hitRateStability: null, plain: "Not enough history for walk-forward validation." };
@@ -35,9 +36,9 @@ export function walkForward(params: { signalType: SignalType; symbol: string; wi
   const segment = Math.floor((daily.length - minTrain) / folds);
   for (let f = 0; f < folds; f++) {
     const trainEnd = minTrain + f * segment;
-    const testEnd = Math.min(trainEnd + segment, daily.length);
+    const testEnd = f === folds - 1 ? daily.length : trainEnd + segment;
     const slice = daily.slice(0, testEnd);
-    const res = runBacktest({ signalType, symbol, window, daily: slice });
+    const res = runBacktest({ signalType, symbol, window, daily: slice, firstSignalIndex: trainEnd });
     windows.push({ index: f, trainBars: trainEnd, testBars: testEnd - trainEnd, hitRate: res.hitRate, sampleSize: res.sampleSize });
   }
 

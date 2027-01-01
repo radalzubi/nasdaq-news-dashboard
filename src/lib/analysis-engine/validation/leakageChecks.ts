@@ -21,11 +21,11 @@ export function newsAvailableAt(newsPublishedMs: number, decisionTimeMs: number)
  * violation, or null if clean.
  */
 export function validateNoLookAhead(signalIndices: number[], forwardOffset: number, totalBars: number): string | null {
+  if (!Number.isSafeInteger(forwardOffset) || forwardOffset < 1) return "invalid forward offset";
   for (const i of signalIndices) {
-    if (i < 0 || i >= totalBars) return `signal index ${i} out of range`;
+    if (!Number.isSafeInteger(i) || i < 0 || i >= totalBars) return `signal index ${i} out of range`;
     if (i + forwardOffset >= totalBars) {
-      // Not a leak — just an incomplete forward window; skipped by the backtest.
-      continue;
+      return `incomplete forward window at signal index ${i}`;
     }
   }
   return null;

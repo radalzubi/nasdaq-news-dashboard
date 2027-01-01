@@ -33,6 +33,8 @@ export function resolveProviders(
   capability: keyof MarketProvider["capabilities"],
   order: string[],
 ): MarketProvider[] {
+  // Explicit demo mode also excludes public feeds that do not require keys.
+  if (process.env.DEMO_ONLY === "true") return [demoProvider];
   const seen = new Set<string>();
   const out: MarketProvider[] = [];
   for (const id of order) {
@@ -57,7 +59,7 @@ const CAP_LABEL: Record<string, string> = {
 
 export function providerStatuses(): ProviderStatus[] {
   return PROVIDERS.map((p) => {
-    const configured = p.isConfigured();
+    const configured = (p.id === "demo" || process.env.DEMO_ONLY !== "true") && p.isConfigured();
     const h = HEALTH[p.id] ?? {};
     const capabilities = Object.entries(p.capabilities)
       .filter(([, v]) => v)
@@ -85,6 +87,8 @@ export function providerStatuses(): ProviderStatus[] {
       message:
         p.id === "demo"
           ? "Always available. Returns clearly-labeled sample data."
+          : process.env.DEMO_ONLY === "true"
+          ? "Disabled by DEMO_ONLY. Restart with DEMO_ONLY=false to enable external feeds."
           : !configured
           ? "No API key set — add one in .env.local to enable this source."
           : h.lastError ?? (h.lastFetchAt ? "Responding normally." : "Configured; not yet used this session."),

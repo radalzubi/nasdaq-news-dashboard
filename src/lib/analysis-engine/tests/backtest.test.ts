@@ -63,3 +63,39 @@ describe("walkForward", () => {
     expect(wf.plain.length).toBeGreaterThan(0);
   });
 });
+
+describe("historical evaluation boundaries", () => {
+  const run = (count: number, window: string) =>
+    runBacktest({ signalType: "trend-up", symbol: "DEMO", window, daily: dailyBars(count, 500, 0.1) });
+
+  it.each(["5d", "1w", "5"])("scores only complete %s outcomes", (window) => {
+    expect(run(65, window).sampleSize).toBe(0);
+    expect(run(66, window).sampleSize).toBe(1);
+    expect(run(70, window).sampleSize).toBe(5);
+    expect(run(70, window).leakageChecksPassed).toBe(true);
+  });
+
+  it("uses the exact end close and rejects truncated samples", () => {
+    const daily = dailyBars(66, 500, 0.1);
+    const result = runBacktest({ signalType: "trend-up", symbol: "DEMO", window: "5d", daily });
+    const cost = result.assumptions.transactionCostPct + result.assumptions.slippagePct;
+    expect(result.avgForwardReturnPct).toBeCloseTo((daily[65].c / daily[60].c - 1) * 100 - cost, 3);
+    expect(validateNoLookAhead([60], 5, 65)).toMatch(/incomplete/);
+    expect(validateNoLookAhead([60], 5, 66)).toBeNull();
+  });
+
+  it("rejects ambiguous horizons, duplicate timestamps and reversed bars", () => {
+    for (const value of ["0", "-1", "1h", "invalid"]) expect(() => run(66, value)).toThrow(/window/);
+    const daily = dailyBars(66, 500, 0.1);
+    const params = { signalType: "trend-up" as const, symbol: "DEMO", window: "1d" };
+    expect(() => runBacktest({ ...params, daily: daily.slice().reverse() })).toThrow(/timestamps/);
+    expect(() => runBacktest({ ...params, daily: [...daily, daily[65]] })).toThrow(/timestamps/);
+  });
+
+  it("scores each holdout once, uses prior history only for warmup and keeps the remainder", () => {
+    const daily = dailyBars(163, 500, 0.1);
+    const result = walkForward({ signalType: "trend-up", symbol: "DEMO", window: "5d", daily });
+    expect(result.windows.map(w => w.testBars)).toEqual([20, 20, 20, 23]);
+    expect(result.windows.map(w => w.sampleSize)).toEqual([15, 15, 15, 18]);
+  });
+});
